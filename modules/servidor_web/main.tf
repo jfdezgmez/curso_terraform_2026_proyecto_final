@@ -36,6 +36,12 @@ resource "aws_vpc_security_group_ingress_rule" "entrada" {
   ip_protocol       = "tcp"
 }
 
+# Excepción justificada (AWS-0104): la instancia necesita salir a Internet
+# para instalar nginx con apt al arrancar (user_data) y recibir actualizaciones.
+# No hay subredes privadas ni NAT, y los repositorios de Ubuntu no tienen IP fija,
+# así que no se puede limitar el destino a un rango concreto. La entrada sí está
+# restringida a los puertos indicados en var.puertos (solo el 80 por defecto).
+#trivy:ignore:AWS-0104
 resource "aws_vpc_security_group_egress_rule" "todo" {
   security_group_id = aws_security_group.web.id
   description       = "Salida a Internet (actualizaciones e instalacion de paquetes)"
@@ -50,6 +56,17 @@ resource "aws_instance" "web" {
   vpc_security_group_ids      = [aws_security_group.web.id]
   user_data_replace_on_change = true
 
+  # IMDSv2: el servicio de metadatos solo responde a peticiones con token
+  # (desactiva IMDSv1). Corrige AWS-0028
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"
+  }
+
+  # Disco raíz cifrado (con la clave gestionada por AWS). Corrige AWS-0131
+  root_block_device {
+    encrypted = true
+  }
 
   user_data = <<-EOT
     #!/bin/bash

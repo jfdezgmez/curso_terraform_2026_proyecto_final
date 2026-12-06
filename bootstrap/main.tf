@@ -13,6 +13,11 @@ resource "aws_s3_bucket_versioning" "estado" {
   }
 }
 
+# Excepción justificada (AWS-0132): el estado se cifra con SSE-S3 (AES256, clave
+# gestionada por S3) y no con una clave KMS propia. El bucket es privado, versionado
+# y con bloqueo del acceso público; una CMK añadiría coste y gestión de claves que
+# no compensan en el curso. En producción: aws:kms con una CMK y rotación.
+#trivy:ignore:AWS-0132
 resource "aws_s3_bucket_server_side_encryption_configuration" "estado" {
   bucket = aws_s3_bucket.estado.id
 

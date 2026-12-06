@@ -10,6 +10,10 @@ resource "aws_vpc" "principal" {
   }
 }
 
+# Excepción justificada (AWS-0164): los servidores web son públicos porque no hay
+# balanceador de carga, así que sus subredes asignan IP pública al arrancar.
+# Con un ALB, las instancias irían en subredes privadas sin IP pública.
+#trivy:ignore:AWS-0164
 resource "aws_subnet" "publica" {
   count = length(var.zonas)
 
